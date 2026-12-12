@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Xiaomi Mi MIX (lithium, MSM8996 Pro) on Android Common Kernel 6.18 LTS.
+ *
+ * Initial mainline-based port. The panel, touchscreen, camera, fingerprint
+ * and external audio amplifier bindings still need device-specific drivers.
+ */
+
+/dts-v1/;
+
+#include "msm8996pro.dtsi"
+#include "msm8996-xiaomi-common.dtsi"
+#include "pmi8996.dtsi"
+#include <dt-bindings/sound/qcom,q6afe.h>
+#include <dt-bindings/sound/qcom,q6asm.h>
+#include <dt-bindings/sound/qcom,wcd9335.h>
+
+/ {
+	model = "Xiaomi Mi MIX";
+	compatible = "xiaomi,lithium", "qcom,msm8996pro", "qcom,msm8996";
+	chassis-type = "handset";
+
+	/* MSM8996 Pro ID follows the upstream Xiaomi Natrium binding. */
+	qcom,msm-id = <305 0x10000>;
+	qcom,board-id = <38 0>;
+};
+
+&adsp_pil {
+	firmware-name = "qcom/msm8996/lithium/adsp.mbn";
+};
+
+&gpu {
+	zap-shader {
+		firmware-name = "qcom/msm8996/lithium/a530_zap.mbn";
+	};
+};
+
+&mss_pil {
+	firmware-name = "qcom/msm8996/lithium/mba.mbn",
+			"qcom/msm8996/lithium/modem.mbn";
+};
+
+&slpi_pil {
+	firmware-name = "qcom/msm8996/lithium/slpi.mbn";
+};
+
+&venus {
+	firmware-name = "qcom/msm8996/lithium/venus.mbn";
+};
+
+/*
+ * Keep the legacy Sharp/AUO panel path disabled until its mainline panel
+ * driver and timing data are ported. This avoids binding an incompatible
+ * downstream panel description to the upstream MSM DRM driver.
+ */
+&mdss_dsi0 {
+	status = "disabled";
+};
+
+&sound {
+	compatible = "qcom,apq8096-sndcard";
+	model = "lithium";
+	audio-routing = "RX_BIAS", "MCLK";
+
+	mm1-dai-link {
+		link-name = "MultiMedia1";
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
+		};
+	};
+
+	slim-dai-link {
+		link-name = "SLIM Playback";
+		cpu {
+			sound-dai = <&q6afedai SLIMBUS_6_RX>;
+		};
+		platform {
+			sound-dai = <&q6routing>;
+		};
+		codec {
+			sound-dai = <&wcd9335 AIF4_PB>;
+		};
+	};
+
+	slimcap-dai-link {
+		link-name = "SLIM Capture";
+		cpu {
+			sound-dai = <&q6afedai SLIMBUS_0_TX>;
+		};
+		platform {
+			sound-dai = <&q6routing>;
+		};
+		codec {
+			sound-dai = <&wcd9335 AIF1_CAP>;
+		};
+	};
+};
